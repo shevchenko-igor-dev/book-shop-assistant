@@ -1,9 +1,9 @@
-﻿using BookStoreAssistant.Agents;
+﻿using BookStoreAssistant.Workflows;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BookStoreAssistant;
 
-public class ConversationController(BookRecommendationAgentBuilder builder) : ControllerBase
+public class ConversationController(BookOrderWorkflowRunner runner) : ControllerBase
 {
     [HttpPost("")]
     [ProducesResponseType<Guid>(200)]
@@ -19,11 +19,7 @@ public class ConversationController(BookRecommendationAgentBuilder builder) : Co
         CancellationToken ct
     )
     {
-        var agent = builder.Build();
-        var result = await agent.RunAsync(
-            message: message,
-            session: await builder.GetSession(agent, conversationId, ct),
-            cancellationToken: ct);
-        return Ok(result.Text);
+        var result = await runner.Run(conversationId, message, ct);
+        return Ok(result);
     }
 }

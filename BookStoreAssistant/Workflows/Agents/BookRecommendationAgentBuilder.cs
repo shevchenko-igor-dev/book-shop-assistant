@@ -3,12 +3,11 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using OpenAI.Chat;
 
-namespace BookStoreAssistant.Agents;
+namespace BookStoreAssistant.Workflows.Agents;
 
 public class BookRecommendationAgentBuilder(
     ChatClient client,
-    IBookRecommendationService recommendationService,
-    IConversationSessionStore sessionStore)
+    IBookRecommendationService recommendationService)
 {
     public ChatClientAgent Build()
     {
@@ -26,18 +25,11 @@ public class BookRecommendationAgentBuilder(
                                  - year.
                                When information is collected you must call SuggestBook tool.
                                You will receive a list of books. Show the list to the user.
-                               Ask the user which book they want to order.
+                               Ask the user which book they want to order. Use selected book id (in uuid format) to handoff.
                                """,
                 Tools = [AIFunctionFactory.Create(recommendationService.SuggestBook, "SuggestBook")],
             }
         });
-    }
-    
-    public async Task<AgentSession> GetSession(AIAgent agent, Guid conversationId, CancellationToken ct)
-    {
-        return await sessionStore.GetOrCreate(
-            conversationId,
-            () => agent.CreateSessionAsync(ct).AsTask());
     }
 }
 

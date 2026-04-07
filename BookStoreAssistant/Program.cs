@@ -1,7 +1,8 @@
 using Azure;
 using Azure.AI.OpenAI;
 using BookStoreAssistant;
-using BookStoreAssistant.Agents;
+using BookStoreAssistant.Workflows;
+using BookStoreAssistant.Workflows.Agents;
 using OpenAI.Chat;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,9 +19,13 @@ builder.Services.AddSingleton<AzureOpenAIClient>(_ => new AzureOpenAIClient(
 builder.Services.AddSingleton<ChatClient>(p => p.GetService<AzureOpenAIClient>()!.GetChatClient(
     configuration.GetSection("AzureAI:Deployment").Value ?? throw new InvalidOperationException("AzureAI:Deployment")
 ));
-builder.Services.AddSingleton<IConversationSessionStore, InMemoryConversationSessionStore>();
 builder.Services.AddScoped<BookRecommendationAgentBuilder>();
+builder.Services.AddScoped<BookOrderAgentBuilder>();
 builder.Services.AddScoped<IBookRecommendationService, BookRecommendationService>();
+builder.Services.AddScoped<IBookOrderService, BookOrderService>();
+builder.Services.AddScoped<OrderBookWorkflowBuilder>();
+builder.Services.AddScoped<BookOrderWorkflowRunner>();
+builder.Services.AddSingleton<IConversationStore, InMemoryConversationStore>();
 
 var app = builder.Build();
 
