@@ -7,12 +7,17 @@ public class OrderBookWorkflowBuilder(
     BookRecommendationAgentBuilder recommendationAgentBuilder,
     BookOrderAgentBuilder orderAgentBuilder)
 {
-    public Workflow Build()
+    public Workflow Build(string lastAgent)
     {
         var recommendationAgent = recommendationAgentBuilder.Build();
         var orderAgent = orderAgentBuilder.Build();
 #pragma warning disable MAAIW001 // AgentWorkflowBuilder handoff APIs are currently marked as evaluation-only.
-        return AgentWorkflowBuilder.CreateHandoffBuilderWith(recommendationAgent)
+        return AgentWorkflowBuilder.CreateHandoffBuilderWith(lastAgent switch
+            {
+                BookRecommendationAgentBuilder.Name => recommendationAgent,
+                BookOrderAgentBuilder.Name => orderAgent,
+                _ => throw new Exception($"Unknown agent: {lastAgent}")
+            })
             .WithHandoff(
                 from: recommendationAgent,
                 to: orderAgent,

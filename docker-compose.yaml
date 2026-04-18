@@ -1,0 +1,16 @@
+services:
+  book-assistant-db:
+    image: postgres:12-alpine
+    environment:
+      - POSTGRES_DB=book-assistant
+      - POSTGRES_PASSWORD=book-assistant
+      - POSTGRES_USER=book-assistant
+    volumes:
+      - book-assistant-db-data:/var/lib/postgresql/data:rw
+    ports:
+      - target: 5432
+        published: 54329
+        protocol: tcp
+
+volumes:
+  book-assistant-db-data: { }

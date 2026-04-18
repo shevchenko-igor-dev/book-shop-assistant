@@ -1,4 +1,6 @@
-﻿using BookStoreAssistant.Workflows.Entities;
+﻿using BookStoreAssistant.Infrastructure;
+using BookStoreAssistant.Workflows.Agents;
+using BookStoreAssistant.Workflows.Entities;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 
@@ -8,32 +10,39 @@ public class BookOrderWorkflowRunner(OrderBookWorkflowBuilder builder, IConversa
 {
     public async Task<string> Run(Guid conversationId, string message, CancellationToken ct)
     {
-        var workflow = builder.Build();
-        var conversation = conversationStore.GetOrCreateAsync(conversationId);
-        conversation.AddMessage(new ConversationMessage(
-            conversation.Messages.LastOrDefault()?.Agent ?? workflow.StartExecutorId,
+        var conversation = await conversationStore.GetOrCreateAsync(conversationId);
+        var lastAgent = conversation.Messages.LastOrDefault()?.Agent ?? BookRecommendationAgentBuilder.Name;
+        conversation.AddMessage(
+            lastAgent,
             ChatRole.User,
-            new List<AIContent>{new TextContent(message)}
-        ));
+            new List<AIContent>{new TextContent(message)},
+            DateTime.UtcNow
+        );
         var initMessagesCount = conversation.Messages.Count;
-
+        var workflow = builder.Build(lastAgent);
         var run = await InProcessExecution.RunAsync(
             workflow,
-            input: conversation.Messages.Select(m => new ChatMessage(m.Role, m.Contents)).ToList(),
+            input: conversation.Messages.Select(m => new ChatMessage(m.Role, m.Contents)
+            {
+                AuthorName = m.Agent,
+                CreatedAt = m.CreatedAt
+            }).ToList(),
             sessionId: conversationId.ToString(),
             cancellationToken: ct);
         
         var outputEvent = run.OutgoingEvents.LastOrDefault(e => e is WorkflowOutputEvent);
         
-        if (outputEvent is not WorkflowOutputEvent { Data: List<ChatMessage> { Count: > 0 } messages } @event)
+        if (outputEvent is not WorkflowOutputEvent { Data: List<ChatMessage> { Count: > 0 } messages })
         {
             throw new Exception("Agent output is empty");
         }
-        var executorId = @event.ExecutorId;
+        var now = DateTime.UtcNow;
         foreach (var m in messages.Skip(initMessagesCount))
         {
-            conversation.AddMessage(new ConversationMessage(executorId, m.Role, m.Contents));
+            conversation.AddMessage(m.AuthorName!, m.Role, m.Contents, now);
+            now = now.AddMilliseconds(1);
         }
+        await conversationStore.SaveChangesAsync();
         return (conversation.Messages.Last().Contents.First() as TextContent)!.Text;
     }
 }

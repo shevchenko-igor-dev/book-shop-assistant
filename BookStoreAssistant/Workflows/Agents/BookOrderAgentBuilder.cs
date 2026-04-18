@@ -7,11 +7,12 @@ namespace BookStoreAssistant.Workflows.Agents;
 
 public class BookOrderAgentBuilder(ChatClient client, IBookOrderService orderService)
 {
+    public const string Name = "BookOrderAgent";
     public ChatClientAgent Build()
     {
         return client.AsAIAgent(new ChatClientAgentOptions
         {
-            Name = "BookOrderAgent",
+            Name = Name,
             Description = "Collects order details and places a book order for the selected book.",
             ChatOptions = new()
             {

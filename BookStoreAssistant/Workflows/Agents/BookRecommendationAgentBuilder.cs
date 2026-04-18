@@ -9,11 +9,12 @@ public class BookRecommendationAgentBuilder(
     ChatClient client,
     IBookRecommendationService recommendationService)
 {
+    public const string Name = "BookRecommendationAgent";
     public ChatClientAgent Build()
     {
         return client.AsAIAgent(new ChatClientAgentOptions
         {
-            Name = "BookRecommendationAgent",
+            Name = Name,
             Description = "Collects user reading preferences, recommends books",
             ChatOptions = new()
             {

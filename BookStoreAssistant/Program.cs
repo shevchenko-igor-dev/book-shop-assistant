@@ -1,8 +1,10 @@
 using Azure;
 using Azure.AI.OpenAI;
 using BookStoreAssistant;
+using BookStoreAssistant.Infrastructure;
 using BookStoreAssistant.Workflows;
 using BookStoreAssistant.Workflows.Agents;
+using Microsoft.EntityFrameworkCore;
 using OpenAI.Chat;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,7 +27,9 @@ builder.Services.AddScoped<IBookRecommendationService, BookRecommendationService
 builder.Services.AddScoped<IBookOrderService, BookOrderService>();
 builder.Services.AddScoped<OrderBookWorkflowBuilder>();
 builder.Services.AddScoped<BookOrderWorkflowRunner>();
-builder.Services.AddSingleton<IConversationStore, InMemoryConversationStore>();
+builder.Services.AddDbContext<BookAgentDbContext>(options =>
+    options.UseNpgsql(configuration.GetConnectionString("DBConnection")));
+builder.Services.AddScoped<IConversationStore, DbConversationStore>();
 
 var app = builder.Build();
 
