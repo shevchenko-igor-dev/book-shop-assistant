@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using BookStoreAssistant.Infrastructure;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using OpenAI.Chat;
@@ -42,15 +43,14 @@ public interface IBookRecommendationService
         CancellationToken ct);
 }
 
-public class BookRecommendationService : IBookRecommendationService
+public class BookRecommendationService(IVectorBookRepository vectorBooks, IBookRepository books) : IBookRecommendationService
 {
     public async Task<List<Book>> SuggestBook(BookRecommendationRequest request, CancellationToken ct)
     {
-        return
-        [
-            new Book(Guid.NewGuid(), "New Dark Ages: Colony", "Max Kidruk", "Science fiction", 2022),
-            new Book(Guid.NewGuid(), "New Dark Ages: Collapse", "Max Kidruk", "Science fiction", 2026),
-        ];
+        var bookIds = await vectorBooks.Query($"Genre: {request.Genre} Writer: {request.Writer} Year: {request.MinimumYear}-{request.MaximumYear}", ct);
+        if (!bookIds.Any()) return [];
+        var booksResult = await books.GetByIdsAsync(bookIds, ct);
+        return booksResult.Select(b => new Book(b.Id, b.Title, b.Author, b.Genre, b.Year)).ToList();
     }
 }
 

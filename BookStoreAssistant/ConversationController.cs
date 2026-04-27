@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BookStoreAssistant;
 
+[ApiController]
+[Route("api/conversation")]
 public class ConversationController(BookOrderWorkflowRunner runner) : ControllerBase
 {
     [HttpPost("")]

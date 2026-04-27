@@ -11,6 +11,14 @@ services:
       - target: 5432
         published: 54329
         protocol: tcp
+        
+  book-assistant-qdrant:
+    image: qdrant/qdrant
+    volumes:
+      - book-assistant-qdrant-data:/qdrant/storage:z
+    ports:
+      - "6335:6333"
 
 volumes:
   book-assistant-db-data: { }
+  book-assistant-qdrant-data: { }

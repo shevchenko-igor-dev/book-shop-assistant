@@ -1,6 +1,5 @@
 ﻿using BookStoreAssistant.Infrastructure;
 using BookStoreAssistant.Workflows.Agents;
-using BookStoreAssistant.Workflows.Entities;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 
